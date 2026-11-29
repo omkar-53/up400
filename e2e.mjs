@@ -8,7 +8,7 @@ const pages = await Promise.all(contexts.map(context => context.newPage()));
 const errors = [];
 for (const page of pages) page.on('pageerror', error => errors.push(error.message));
 try {
-  await Promise.all(pages.map(page => page.goto('http://127.0.0.1:5180/')));
+  await Promise.all(pages.map(page => page.goto(process.env.UP400_BASE_URL ?? 'http://127.0.0.1:5180/')));
   await pages[0].getByRole('button', { name: 'Enable sounds' }).click();
   await Promise.all(pages.map(page => page.getByRole('button', { name: /Race with friends/ }).click()));
   const host = pages[0];

@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 
 const browser=await chromium.launch({headless:true});const a=await browser.newPage(),b=await browser.newPage();
 try{
-  await Promise.all([a.goto('http://127.0.0.1:5180/'),b.goto('http://127.0.0.1:5180/')]);
+  await Promise.all([a.goto(process.env.UP400_BASE_URL ?? 'http://127.0.0.1:5180/'),b.goto(process.env.UP400_BASE_URL ?? 'http://127.0.0.1:5180/')]);
   await Promise.all([a,b].map(p=>p.getByRole('button',{name:/Race with friends/}).click()));
   await a.getByLabel('YOUR NAME').fill('Ari');await a.getByRole('button',{name:/Create a room/}).click();await a.getByText('Gather your flyers.').waitFor();
   const code=(await a.locator('.room-code span').innerText()).split(' ')[1];await b.getByLabel('YOUR NAME').fill('Bo');await b.getByLabel('Room code').fill(code);await b.getByRole('button',{name:/Join friends/}).click();await b.getByText('Gather your flyers.').waitFor();await a.getByRole('button',{name:/Start the race/}).click();
