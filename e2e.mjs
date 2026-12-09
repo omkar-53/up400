@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 
 const browser = await chromium.launch({ headless: true });
@@ -16,6 +17,16 @@ try {
   await host.getByRole('button', { name: /Create a room/ }).click();
   await host.getByText('Gather your flyers.').waitFor();
   const code = (await host.locator('.room-code span').innerText()).split(' ')[1];
+  const extra = await browser.newPage();
+  await extra.goto(process.env.UP400_BASE_URL ?? 'http://127.0.0.1:5180/');
+  await extra.getByRole('button', { name: /Race with friends/ }).click();
+  await extra.getByLabel('YOUR NAME').fill('Mira');
+  await extra.getByLabel('Room code').fill('ZZZZZZ');
+  await extra.getByRole('button', { name: /Join friends/ }).click();
+  await extra.getByRole('alert').getByText('Room not found.').waitFor();
+  await extra.getByLabel('Room code').fill(code);
+  await extra.getByRole('button', { name: /Join friends/ }).click();
+  await extra.getByRole('alert').getByText('Choose a different name.').waitFor();
   await Promise.all(pages.slice(1).map(async (page, i) => {
     await page.getByLabel('YOUR NAME').fill(names[i + 1]);
     await page.getByLabel('Room code').fill(code);
@@ -24,6 +35,10 @@ try {
   }));
   await host.locator('.friend-flyer').first().waitFor();
   assert.equal(await host.locator('.friend-flyer').count(), 5);
+  await extra.getByLabel('YOUR NAME').fill('Sixth');
+  await extra.getByRole('button', { name: /Join friends/ }).click();
+  await extra.getByRole('alert').getByText('This room is full.').waitFor();
+  await extra.close();
   await host.getByRole('button', { name: /Start the race/ }).click();
   await Promise.all(pages.map(page => page.getByText('Name something ridiculous you would pack for a trip to the Moon.').waitFor()));
   const answers = ['Rubber duck', 'rubber duck', 'Disco ball', 'paperclip', 'Bicycle'];
@@ -35,13 +50,14 @@ try {
   const scores = await Promise.all(pages.map(async page => Number((await page.locator('.friends-result-points').innerText()).match(/\d+/)[0])));
   assert.deepEqual(scores, [45, 45, 100, 15, 60]);
   await host.waitForTimeout(1000);
-  await host.screenshot({ path: 'up400/screenshots/friends-desktop.png' });
-  await pages[1].screenshot({ path: 'up400/screenshots/friends-mobile.png' });
+  await mkdir('screenshots', { recursive: true });
+  await host.screenshot({ path: 'screenshots/friends-desktop.png' });
+  await pages[1].screenshot({ path: 'screenshots/friends-mobile.png' });
   await pages[1].reload();
   await pages[1].getByRole('region', { name: 'Shared race sky' }).waitFor();
   assert.equal(await pages[1].locator('.friend-flyer').count(), 5);
   assert.deepEqual(errors, []);
-  console.log(`Five player screens agreed on scores ${scores.join(', ')} and one reconnected.`);
+  console.log(`Five player screens agreed on scores ${scores.join(', ')} and one reconnected; invalid room, duplicate name, and full room were rejected.`);
 } finally {
   await Promise.all(contexts.map(context => context.close()));
   await browser.close();

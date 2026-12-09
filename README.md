@@ -10,6 +10,8 @@ Friends mode has eight original, playful prompts; a shared 20-second server cloc
 
 Run `npm --prefix up400 run test`, `npm --prefix up400 run build`, and, while both services are running, `node up400/e2e.mjs` and `node up400/complete.mjs`. Set `UP400_BASE_URL=https://up400.onrender.com` before `npm run test:friends` to check the public deployment.
 
+The [QA workflow](.github/workflows/qa.yml) runs on pushes and pull requests. It checks unit scoring rules, builds the app, then uses Chromium/Playwright to verify a five-player room, invalid room codes, duplicate names, a full room, synchronized scores, reconnection, and a complete eight-round match.
+
 For production, run `npm run build` and then `npm start` from this directory. The same Node service serves the built frontend and Socket.IO connections, using the platform's `PORT`.
 
 Rooms and scores live in one server process and are lost when it restarts. There is no database history, permanent identities, or global rankings yet. The existing solo practice slice still uses source-linked facts from [NASA](https://science.nasa.gov/solar-system/planets/planet-sizes-and-locations-in-our-solar-system/) and [IUPAC](https://iupac.org/what-we-do/periodic-table-of-elements/).
